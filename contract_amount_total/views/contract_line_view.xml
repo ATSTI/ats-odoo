@@ -1,0 +1,17 @@
+<odoo>
+<record id="contract_line_form_view_inherit_cancel_btn" model="ir.ui.view">
+    <field name="name">contract.line.form.inherit.cancel.btn</field>
+    <field name="model">contract.line</field>
+    <field name="inherit_id" ref="contract.contract_line_form_view"/>
+    <field name="arch" type="xml">
+        <xpath expr="//form/header" position="inside">
+            <field name="is_cancel_allowed" invisible="1"/>
+            <button name="cancel"
+                    string="Cancelar"
+                    type="object"
+                    class="btn-secondary"
+                    confirm="Tem certeza que deseja cancelar esta linha do contrato?"/>
+        </xpath>
+    </field>
+</record>
+</odoo>

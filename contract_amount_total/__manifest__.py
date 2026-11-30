@@ -17,6 +17,7 @@
     'depends': ['contract', 'analytic',],
     'data': [
         "views/contract_view.xml",
+        "views/contract_line_view.xml",
     ],
     'installable': True,
     'application': False,

@@ -68,7 +68,7 @@ class WizardImportNfe(models.TransientModel):
         else:
             xCpl = ''
         vals = {
-            "name": emit.xFant,
+            "name": emit.xFant if emit.xFant else emit.xNome,
             "legal_name": emit.xNome,
             "company_type": "company",
             "supplier_rank": 1,
@@ -186,7 +186,7 @@ class WizardImportNfe(models.TransientModel):
                             prd_ids = {}
                             prd_ids['product_id'] = line.product_id.id
                             prd_ids['product_tmpl_id'] = line.product_id.product_tmpl_id.id
-                            prd_ids['name'] = partner_id
+                            prd_ids['partner_id'] = partner_id
                             prd_ids['product_name'] = str(item.prod.xProd)
                             prd_ids['product_code'] = str(item.prod.cProd)
                             self.env['product.supplierinfo'].create(prd_ids)
@@ -216,7 +216,7 @@ class WizardImportNfe(models.TransientModel):
                             ncm = f"{ncm[:4]}.{ncm[4:6]}.{ncm[6:8]}"
                             pf_ids = self.env['l10n_br_fiscal.ncm'].search([('code', '=', ncm)])
                             if pf_ids:
-                                vals['ncm_id'] = pf_ids.id
+                                vals['ncm_id'] = pf_ids[0].id
                             product = self.env['product.product'].create(vals)
                             break
         product_id = product.id

@@ -33,6 +33,9 @@
                     <field name="payment_term_id" options="{'no_open':True,'no_create': True}"/>
                 </group>
             </xpath>
+            <xpath expr="//group[@name='order_details']/field[@name='date_order'][2]" position="attributes">
+                <attribute name="readonly">0</attribute>
+            </xpath>
         </field>
     </record>
 

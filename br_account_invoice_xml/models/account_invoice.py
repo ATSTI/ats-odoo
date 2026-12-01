@@ -33,7 +33,11 @@ class AccountInvoice(models.Model):
             "views": [[False, "form"]],
             "name": "Importar NFe",
             "target": "new",
-            "context": {'invoice_id': self.id, 'tipo':self.nfe_modelo},
+            "context": {
+                'invoice_id': self.id,
+                'default_fatura': self.id,
+                'tipo':self.nfe_modelo,
+            },
         }
 
 

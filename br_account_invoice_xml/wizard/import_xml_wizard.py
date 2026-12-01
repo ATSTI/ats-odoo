@@ -50,6 +50,21 @@ class ImportXmlWizard(models.TransientModel):
             partner_doc = "%s.%s.%s-%s" % (partner_doc[0:3], partner_doc[3:6], partner_doc[6:9], partner_doc[9:11])
         return partner_doc
 
+    def _parse_nfe_xml(self):
+        if not self.nfe_xml:
+            raise UserError('Por favor, insira um arquivo de NFe.')
+        nfe_bytes = base64.b64decode(self.nfe_xml)
+        # Converte para string ignorando eventuais problemas de encoding/BOM
+        try:
+            nfe_str = nfe_bytes.decode('utf-8-sig')
+        except UnicodeDecodeError:
+            nfe_str = nfe_bytes.decode('latin-1')
+
+        # Remove a tag <Signature>...</Signature> que vem com namespace corrompido
+        nfe_str = re.sub(r'<Signature\b[^>]*>.*?</Signature>', '', nfe_str, flags=re.DOTALL)
+
+        return objectify.fromstring(nfe_str.encode('utf-8'))
+
     def get_invoice_eletronic_vals(self, nfe, fatura, edoc):
         if not edoc:
             raise UserError(
@@ -360,11 +375,12 @@ class ImportXmlWizard(models.TransientModel):
     def consulta_produtos_nfe(self):
         fatura = self.env['account.invoice'].browse(self._context.get('invoice_id'))
         self.fatura = self._context.get('invoice_id')
+        nfe = self._parse_nfe_xml()
         #lista_produtos = [line.product_id.id for line in fatura.invoice_line_ids]
-        if not self.nfe_xml:
-            raise UserError('Por favor, insira um arquivo de NFe.')
-        nfe_string = base64.b64decode(self.nfe_xml)
-        nfe = objectify.fromstring(nfe_string)
+        #if not self.nfe_xml:
+        #    raise UserError('Por favor, insira um arquivo de NFe.')
+        #nfe_string = base64.b64decode(self.nfe_xml)
+        #nfe = objectify.fromstring(nfe_string)
         items = []
         if not fatura.product_document_id.code:
             raise UserError('o Documento Produtos na Fatura não foi informado.')
@@ -514,10 +530,11 @@ class ImportXmlWizard(models.TransientModel):
 
 
     def consulta_nfe(self):
-        if not self.nfe_xml:
-            raise UserError('Por favor, insira um arquivo de NFe.')
-        nfe_string = base64.b64decode(self.nfe_xml)
-        nfe = objectify.fromstring(nfe_string)
+        #if not self.nfe_xml:
+        #    raise UserError('Por favor, insira um arquivo de NFe.')
+        #nfe_string = base64.b64decode(self.nfe_xml)
+        #nfe = objectify.fromstring(nfe_string)
+        nfe = self._parse_nfe_xml()
         fatura = self.env['account.invoice'].browse(self._context.get('invoice_id'))
         edoc = self.env['invoice.eletronic'].search([
             ('invoice_id', '=', fatura.id),

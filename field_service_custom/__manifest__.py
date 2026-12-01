@@ -36,7 +36,7 @@
     'author': 'ATSTi Soluções',
     'maintainer': 'Carlos R. Silveira, Mauricio-ATS, ATSTi',
     'website': 'https://github.com/ATSTI/ats-odoo',
-    'depends': ['fieldservice', 'hr', 'base', 'account', 'l10n_br_fiscal', 'fieldservice_isp_account'],
+    'depends': ['mail','fieldservice', 'hr', 'base', 'account', 'l10n_br_fiscal', 'fieldservice_isp_account'],
     'data': [
         'security/ir.model.access.csv',
         'views/fsm_order_view.xml',
@@ -50,6 +50,12 @@
         'report/report_faturas_total.xml',
         'report/report_orcamento.xml',
     ],
+
+    'assets': {
+    'web.assets_backend': [
+        'field_service_custom/static/src/js/form_chatter_bottom.js',
+    ],
+},
     'installable': True,
     'application': False,
 }

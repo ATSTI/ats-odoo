@@ -22,20 +22,38 @@ class AccountMove(models.Model):
     def _compute_zip_file_name(self, attachment):
         file_name = super()._compute_zip_file_name(attachment)
 
+        raw_name = attachment.name or file_name or "anexo_{}".format(
+            attachment.id
+        )
+        clean_name = re.sub(r'[\\/*?:"<>|]', "_", raw_name).strip()
+
         expected_ext = ""
-        if attachment.mimetype:
-            if attachment.mimetype == "application/pdf":
-                expected_ext = ".pdf"
-            else:
-                expected_ext = mimetypes.guess_extension(attachment.mimetype) or ""
-                if expected_ext == ".jpe":
-                    expected_ext = ".jpg"
 
-        if expected_ext and not file_name.lower().endswith(expected_ext.lower()):
-            raw_name = attachment.name or file_name or f"anexo_{attachment.id}"
-            clean_name = re.sub(r'[\\/*?:"<>|]', "_", raw_name).strip()
+        # 1. Identifica pela extensão já existente no nome.
+        extension = mimetypes.guess_extension(
+            attachment.mimetype or ""
+        ) or ""
+
+        if extension == ".jpe":
+            extension = ".jpg"
+
+        if attachment.mimetype == "application/pdf":
+            expected_ext = ".pdf"
+        elif extension:
+            expected_ext = extension
+        else:
+            # 2. Identifica pelo conteúdo real do arquivo.
+            try:
+                content = attachment.raw
+                if content and content.startswith(b"%PDF-"):
+                    expected_ext = ".pdf"
+            except (AttributeError, ValueError):
+                pass
+
+        # 3. Se já possui a extensão correta, mantém o nome.
+        if expected_ext:
             if not clean_name.lower().endswith(expected_ext.lower()):
-                clean_name = f"{clean_name}{expected_ext}"
-            return clean_name
+                clean_name = "{}{}".format(clean_name, expected_ext)
 
-        return file_name
+        return clean_name
+

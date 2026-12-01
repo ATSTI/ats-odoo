@@ -36,8 +36,10 @@ class IntegracaoPdv(http.Controller):
             cnpj_emitente = data[chave]['empresa_cnpj']
             data_nota = data[chave]['nota_data']
             database = data[chave]['db']
-            cnpj = re.sub('[^0-9]', '', cnpj_emitente)
-            cnpj = '%s.%s.%s/%s-%s' %(cnpj[:2],cnpj[2:5],cnpj[5:8],cnpj[8:12],cnpj[12:14])
+            server = data[chave]['server']
+            #cnpj = re.sub('[^0-9]', '', cnpj_emitente)
+            cnpj = re.sub('[^0-9A-Za-z]', '', cnpj_emitente).upper()
+            #cnpj = '%s.%s.%s/%s-%s' %(cnpj[:2],cnpj[2:5],cnpj[5:8],cnpj[8:12],cnpj[12:14])
             dados_cli = {
                 'nome': data[chave]['empresa_nome'],
                 'cnpj': cnpj,
@@ -54,8 +56,9 @@ class IntegracaoPdv(http.Controller):
         lista_financeiro = set()
         canal = http.request.env['discuss.channel'].search([('name', '=', 'geral')], limit=1)
         for lista in list_cnpj:
-            print (f" ---- fazendo  {cnpj} -----------")
+            print (f" ---- fazendo  {lista} -----------")
             cnpj = lista
+            #cnpj = re.sub('[^0-9A-Za-z]', '', lista).upper()
             cli_ids = cliente.sudo().search([('vat', '=', cnpj),])
             if not cli_ids:
                 msg = f"Cliente não localizado, CNPJ: {cnpj}"
@@ -76,6 +79,7 @@ class IntegracaoPdv(http.Controller):
                     continue
                 lista_financeiro.add(cli_ids.financeiro.id)
             else:
+                nome_emp = cnpj
                 for emp in lista_notas:
                     if cnpj == emp['cnpj']:
                         nome_emp = emp['nome']
@@ -100,12 +104,14 @@ class IntegracaoPdv(http.Controller):
                     usuario = cli_ids.financeiro.user_id.id
                 else:
                     usuario = user_id.id
+                order_name = f"{mes_ano}-{database}-{server}"
                 vals = {
                     'partner_id': cli_ids.financeiro.id,
                     'date_order': data_pedido,
                     'origin': 'produtor',
                     'client_order_ref': mes_ano,
                     'user_id': usuario,
+                    'name': order_name,
                 }
                 try:
                     order_id = order.create(vals)
@@ -119,6 +125,9 @@ class IntegracaoPdv(http.Controller):
                 # cnpj = '%s.%s.%s/%s-%s' %(cnpj[:2],cnpj[2:5],cnpj[5:8],cnpj[8:12],cnpj[12:14])
                 #emitente = f"{cnpj} - {lista['nome']}"
             if order_id:
+                order_state = order_id.state
+                if order_id.state == "sale":
+                    order_id.write({"state": "draft"})
                 emitente = ""
                 emitente_notas = ""
                 cnpj_inserir = False
@@ -131,42 +140,41 @@ class IntegracaoPdv(http.Controller):
                         emitente_notas += f" {emitido['numero']},"
                         #print (f"inserindo linha no pedido {cnpj}")
                     cnpj_inserir = True
+
                 if cnpj_inserir:
                     # verificar se cnpj ja inserido na linha
                     order_line = []
-                    #nao_incluido = True
-                    vals_line = []
-                    if not order_id.order_line:
-                        print (f"inserindo linha {cnpj} - {emitente_notas}")
+                    existe = False
+
+                    for line in order_id.order_line:
+                        if not line.name:
+                            continue
+                        # Remove pontos, barras e traços da descrição da linha para comparar limpo
+                        line_name_limpo = re.sub('[^0-9A-Za-z]', '', line.name).upper()
+                        if cnpj in line_name_limpo:
+                            if not existe:
+                                existe = True
+                            else:
+                                print(f"removendo linha duplicada {cnpj} - line_id: {line.id}")
+                                order_line.append((2, line.id, 0))
+
+                    if not existe:
+                        print(f"inserindo linha {cnpj} - {emitente_notas}")
                         vals_line = {
                             'name': emitente + ', Notas:' + emitente_notas,
                             'product_id': 60,
                             'product_uom_qty': 1,
                             'price_unit': 1,
                         }
-                        order_line.append((0, 0,vals_line))
-                    else:
-                        existe = False
-                        for line in order_id.order_line:
-                            if not emitente:
-                                continue
-                            if cnpj in line.name:
-                                existe = True
-                                continue
-                        if not existe:
-                            print (f"inserindo linha {cnpj} - {emitente_notas}")
-                            vals_line = {
-                                'name': emitente + ', Notas:' + emitente_notas,
-                                'product_id': 60,
-                                'product_uom_qty': 1,
-                                'price_unit': 1,
-                            }
-                            order_line.append((0, 0,vals_line))
+                        order_line.append((0, 0, vals_line))
+
                     emitente = ""
                     emitente_notas = ""
-                    # order_id.sudo().write(vals_line)
-                    if len(order_line):
-                        order_id['order_line'] = order_line
+                    if order_line:
+                        order_id.sudo().write({'order_line': order_line})
+
+                if order_state != order_id.state:
+                    order_id.write({"state": order_state})
 
         ## criando ou alterando pedidos
         #for fin in lista_financeiro:

@@ -167,8 +167,8 @@ class AccountMoveLine(models.Model):
 class AccountPaymentRegister(models.TransientModel):
     _inherit = "account.payment.register"
 
-    def _create_payment_vals_from_wizard(self):
-        vals = super()._create_payment_vals_from_wizard()
+    def _create_payment_vals_from_wizard(self, batch_result):
+        vals = super()._create_payment_vals_from_wizard(batch_result)
         if self.line_ids:
             move = self.line_ids.move_id[:1]
             vals["operating_unit_id"] = move.operating_unit_id.id

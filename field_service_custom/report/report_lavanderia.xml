@@ -6,8 +6,9 @@
                 <t t-set="o" t-value="o.with_context(lang=o.partner_id.lang or o.env.lang)"/>
                 <t t-set="lines" t-value="o.invoice_line_ids.filtered(lambda l: l.display_type in ('product', 'line_section', 'line_note')).sorted(key=lambda l: (l.sequence, l.id))"/>
                 <t t-set="product_lines" t-value="lines.filtered(lambda l: l.display_type == 'product')"/>
+                <t t-set="uom_unit" t-value="o.env.ref('uom.product_uom_categ_unit')"/>
 
-                <div class="page">
+                <div class="page" style="font-size: 13px;">
                     <h5>
                         <div style="width: 100%; text-align: center;">
                             <img t-if="o.company_id.logo"
@@ -54,7 +55,7 @@
                     </h5>
                 </div>
 
-                <div class="page">
+                <div class="page" style="font-size: 13px;">
                     <h5>
                         <strong style="font-size:14px">
                             <span t-field="o.narration"/>
@@ -63,160 +64,133 @@
                         -----------------------------------------------------<br/>
                     </h5>
 
-                    <table class="table table-sm o_main_table" name="invoice_line_table">
+                    <table class="table table-sm o_main_table" name="invoice_line_table"
+                           style="width: 100%; table-layout: fixed; margin-bottom: 4px;">
                         <thead>
-                            <tr>
-                                <th name="th_description" class="text-start">
-                                    <span>Item</span>
-                                </th>
-                                <th name="th_quantity" class="text-end">
-                                    <span>Quant</span>
-                                </th>
-                                <th name="th_priceunit" class="text-end">
-                                    <span>Vlr Unit</span>
-                                </th>
-                                <th name="th_subtotal" class="text-end">
-                                    <span>Total</span>
-                                </th>
+                            <tr style="border-bottom: 1px solid #000;">
+                                <th name="th_description" class="text-start" style="width: 36%;">Item</th>
+                                <th name="th_quantity" class="text-end" style="width: 14%;">Quant</th>
+                                <th name="th_priceunit" class="text-end" style="width: 24%;">Vlr Unit</th>
+                                <th name="th_subtotal" class="text-end" style="width: 26%;">Total</th>
                             </tr>
                         </thead>
                         <tbody class="invoice_tbody">
                             <t t-foreach="lines" t-as="line">
-                                <tr t-att-class="'bg-200 fw-bold o_line_section' if line.display_type == 'line_section' else 'fst-italic o_line_note' if line.display_type == 'line_note' else ''"
-                                    style="line-height: 1.8;">
+                                <tr t-att-class="'bg-200 fw-bold o_line_section' if line.display_type == 'line_section' else 'fst-italic o_line_note' if line.display_type == 'line_note' else ''">
                                     <t t-if="line.display_type == 'product'" name="account_invoice_line_accountable">
-                                        <td name="account_invoice_line_name">
+                                        <td name="account_invoice_line_name" class="text-start" style="vertical-align: middle; word-wrap: break-word;">
                                             <span t-esc="line.product_id.name or line.name"/>
                                         </td>
-                                        <td class="text-end">
-                                            <span t-esc="int(round(line.quantity, 0))"/>
-                                            <span t-field="line.product_uom_id" groups="uom.group_uom"/>
+                                        <td class="text-end" style="vertical-align: middle; white-space: nowrap;">
+                                            <span t-esc="('%g' % line.quantity).replace('.', ',')"/>
+                                            <t t-if="line.product_uom_id and line.product_uom_id.category_id != uom_unit">
+                                                <span style="font-size: 10px;" t-esc="line.product_uom_id.name"/>
+                                            </t>
                                         </td>
-                                        <td class="text-end">
-                                            <span class="text-nowrap" t-field="line.price_unit"
+                                        <td class="text-end" style="vertical-align: middle; white-space: nowrap;">
+                                            <span t-field="line.price_unit"
                                                   t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
                                         </td>
-                                        <td class="text-end o_price_total">
-                                            <span class="text-nowrap" t-field="line.price_subtotal"/>
+                                        <td class="text-end o_price_total" style="vertical-align: middle; white-space: nowrap;">
+                                            <span t-field="line.price_subtotal"/>
                                         </td>
                                     </t>
-                                    <t t-elif="line.display_type == 'line_section'">
-                                        <td colspan="4">
-                                            <span t-field="line.name" t-options="{'widget': 'text'}"/>
-                                        </td>
-                                    </t>
-                                    <t t-elif="line.display_type == 'line_note'">
+                                    <t t-elif="line.display_type in ('line_section', 'line_note')">
                                         <td colspan="4">
                                             <span t-field="line.name" t-options="{'widget': 'text'}"/>
                                         </td>
                                     </t>
                                 </tr>
 
-                                <!-- Observação da linha (descrição diferente do nome do produto) -->
+                                <!-- Observação da linha (só quando a descrição difere do nome do produto) -->
                                 <tr t-if="line.display_type == 'product' and line.name and line.name.strip() not in (line.product_id.display_name or '', line.product_id.name or '')">
-                                    <td style="border: 1px solid; height: 30px;" colspan="4" class="text-start">
-                                        <strong>OBS:</strong><br/>
-                                        <span t-field="line.name" t-options="{'widget': 'text'}"/>
+                                    <td colspan="4" class="text-start"
+                                        style="border: 1px solid #000; padding: 3px 5px; font-size: 12px; word-wrap: break-word;">
+                                        <strong>OBS: </strong>
+                                        <span t-esc="line.name.split('] ', 1)[-1] if line.name.startswith('[') else line.name"/>
                                     </td>
                                 </tr>
                             </t>
                         </tbody>
-                        <tfoot>
-                            <tr>
-                                <td class="text-start"><strong>Total de Itens</strong></td>
-                                <td class="text-end">
-                                    <strong>
-                                        <t t-esc="int(sum(product_lines.mapped('quantity')))"/>
-                                    </strong>
-                                </td>
-                                <td colspan="2"/>
-                            </tr>
-                        </tfoot>
+                    </table>
+
+                    <table style="width: 100%; margin-bottom: 4px;">
+                        <tr>
+                            <td class="text-start" style="width: 36%;"><strong>Total de Itens</strong></td>
+                            <td class="text-end" style="width: 14%;">
+                                <strong t-esc="('%g' % sum(product_lines.mapped('quantity'))).replace('.', ',')"/>
+                            </td>
+                            <td style="width: 50%;"/>
+                        </tr>
                     </table>
 
                     <h5>
                         -----------------------------------------------------<br/>
                     </h5>
 
-                    <div class="clearfix">
-                        <div id="total" class="row">
-                            <div class="col-6 ms-auto">
-                                <table class="table table-sm" style="page-break-inside: avoid;">
-                                    <tr class="border-black o_subtotal">
-                                        <td><strong>Subtotal</strong></td>
+                    <table style="width: 100%; page-break-inside: avoid; font-size: 14px;">
+                        <tr t-if="o.amount_untaxed != o.amount_total" class="o_subtotal">
+                            <td class="text-start"><strong>Subtotal</strong></td>
+                            <td class="text-end"><span t-field="o.amount_untaxed"/></td>
+                        </tr>
+                        <tr class="o_total">
+                            <td class="text-start"><strong>Total</strong></td>
+                            <td class="text-end"><strong><span class="text-nowrap" t-field="o.amount_total"/></strong></td>
+                        </tr>
+
+                        <t t-if="o.payment_state == 'paid' and o.get_payment_date()">
+                            <tr>
+                                <td class="text-start"><strong>Pago em:</strong></td>
+                                <td class="text-end"><span t-esc="o.get_payment_date()"/></td>
+                            </tr>
+                        </t>
+
+                        <t t-if="print_with_payments">
+                            <t t-if="o.payment_state != 'invoicing_legacy'">
+                                <t t-set="payments_vals" t-value="o.sudo().invoice_payments_widget and o.sudo().invoice_payments_widget['content'] or []"/>
+                                <t t-foreach="payments_vals" t-as="payment_vals">
+                                    <tr>
+                                        <td class="text-start">
+                                            <i class="oe_form_field oe_payment_label">Pago em <t t-esc="payment_vals['date']" t-options="{'widget': 'date'}"/></i>
+                                        </td>
                                         <td class="text-end">
-                                            <span t-field="o.amount_untaxed"/>
+                                            <span t-esc="payment_vals['amount']" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
                                         </td>
                                     </tr>
-                                    <tr class="border-black o_total">
-                                        <td><strong>Total</strong></td>
-                                        <td class="text-end">
-                                            <span class="text-nowrap" t-field="o.amount_total"/>
-                                        </td>
+                                </t>
+                                <t t-if="len(payments_vals) &gt; 0">
+                                    <tr>
+                                        <td class="text-start"><strong>Amount Due</strong></td>
+                                        <td class="text-end"><span t-field="o.amount_residual"/></td>
                                     </tr>
-
-                                    <t t-if="o.payment_state == 'paid' and o.get_payment_date()">
-                                        <tr>
-                                            <td><strong>Pago em:</strong></td>
-                                            <td class="text-end">
-                                                <span t-esc="o.get_payment_date()"/>
-                                            </td>
-                                        </tr>
-                                    </t>
-
-                                    <t t-if="print_with_payments">
-                                        <t t-if="o.payment_state != 'invoicing_legacy'">
-                                            <t t-set="payments_vals" t-value="o.sudo().invoice_payments_widget and o.sudo().invoice_payments_widget['content'] or []"/>
-                                            <t t-foreach="payments_vals" t-as="payment_vals">
-                                                <tr>
-                                                    <td>
-                                                        <i class="oe_form_field text-end oe_payment_label">Pago em <t t-esc="payment_vals['date']" t-options="{'widget': 'date'}"/></i>
-                                                    </td>
-                                                    <td class="text-end">
-                                                        <span t-esc="payment_vals['amount']" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
-                                                    </td>
-                                                </tr>
-                                            </t>
-                                            <t t-if="len(payments_vals) &gt; 0">
-                                                <tr class="border-black">
-                                                    <td><strong>Amount Due</strong></td>
-                                                    <td class="text-end">
-                                                        <span t-field="o.amount_residual"/>
-                                                    </td>
-                                                </tr>
-                                            </t>
-                                        </t>
-                                    </t>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
+                                </t>
+                            </t>
+                        </t>
+                    </table>
 
                     <h5>
                         -----------------------------------------------------<br/>
                     </h5>
                     <br/>
                     <br/>
-                    <br/>
                     <table style="width:100%">
                         <tr>
-                            <td style="text-align: center; font-size: 14px; height: 30px; width: 100%;">
+                            <td style="text-align: center; font-size: 14px; height: 24px; width: 100%;">
                                 <strong>______________________________</strong>
                             </td>
                         </tr>
                         <tr>
-                            <td style="text-align: center; font-size: 14px; height: 30px; width: 100%;">
+                            <td style="text-align: center; font-size: 13px; height: 24px; width: 100%;">
                                 <strong><span t-field="o.partner_id.name"/></strong>
                             </td>
                         </tr>
                     </table>
                     <br/>
-                    <br/>
                     <table style="width:100%">
                         <tr>
-                            <td style="text-align: left; font-size: 14px; height: 70px; width: 100%;">
-                                <strong>Prazo máximo para retirada: 45 dias.<p/>
-                                Após este prazo, a peça será doada a instituição<p/>
+                            <td style="text-align: left; font-size: 12px; width: 100%;">
+                                <strong>Prazo máximo para retirada: 45 dias.<br/>
+                                Após este prazo, a peça será doada a instituição<br/>
                                 filantrópica.</strong>
                             </td>
                         </tr>

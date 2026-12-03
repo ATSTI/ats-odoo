@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <record id="view_pos_config_form" model="ir.ui.view">
+        <field name="name">pos.config.form.inherit.order.mgmt</field>
+        <field name="model">pos.config</field>
+        <field name="inherit_id" ref="point_of_sale.pos_config_view_form"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//div[@id='other_devices']" position="after">
+
+                <div class="col-12 col-lg-6 o_setting_box"
+                     id="iface_return_done_order">
+
+                    <div class="o_setting_left_pane">
+                        <field name="iface_return_done_order"/>
+                    </div>
+
+                    <div class="o_setting_right_pane">
+                        <label for="iface_return_done_order"/>
+                        <div class="text-muted">
+                            Allows returning already completed POS orders.
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="col-12 col-lg-6 o_setting_box"
+                     id="iface_copy_done_order">
+
+                    <div class="o_setting_left_pane">
+                        <field name="iface_copy_done_order"/>
+                    </div>
+
+                    <div class="o_setting_right_pane">
+                        <label for="iface_copy_done_order"/>
+                        <div class="text-muted">
+                            Allows copying already completed POS orders.
+                        </div>
+                    </div>
+
+                </div>
+
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

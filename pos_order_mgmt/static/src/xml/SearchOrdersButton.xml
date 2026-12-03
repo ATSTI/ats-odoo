@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="SearchOrdersButton" owl="1">
+        <div
+            class="header-button"
+            title="Pesquisar pedidos"
+            t-on-click="onClick"
+        >
+            <i class="fa fa-search"/>
+        </div>
+    </t>
+
+</templates>

@@ -55,9 +55,9 @@
                     </h5>
                 </div>
 
-                <div class="page" style="font-size: 13px;">
+                <div class="page" style="font-size: 18px;">
                     <h5>
-                        <strong style="font-size:14px">
+                        <strong style="font-size:18px">
                             <span t-field="o.narration"/>
                         </strong>
                         <br/>
@@ -65,38 +65,38 @@
                     </h5>
 
                     <table class="table table-sm o_main_table" name="invoice_line_table"
-                           style="width: 100%; table-layout: fixed; margin-bottom: 4px;">
+                           style="width: 100%; table-layout: fixed; margin-bottom: 4px; font-size: 18px;">
                         <thead>
                             <tr style="border-bottom: 1px solid #000;">
-                                <th name="th_description" class="text-start" style="width: 36%;">Item</th>
-                                <th name="th_quantity" class="text-end" style="width: 14%;">Quant</th>
-                                <th name="th_priceunit" class="text-end" style="width: 24%;">Vlr Unit</th>
-                                <th name="th_subtotal" class="text-end" style="width: 26%;">Total</th>
+                                <th name="th_description" class="text-start" style="width: 36%; font-size: 18px;">Item</th>
+                                <th name="th_quantity" class="text-end" style="width: 14%; font-size: 18px;">Quant</th>
+                                <th name="th_priceunit" class="text-end" style="width: 24%; font-size: 18px;">Vlr Unit</th>
+                                <th name="th_subtotal" class="text-end" style="width: 26%; font-size: 18px;">Total</th>
                             </tr>
                         </thead>
                         <tbody class="invoice_tbody">
                             <t t-foreach="lines" t-as="line">
                                 <tr t-att-class="'bg-200 fw-bold o_line_section' if line.display_type == 'line_section' else 'fst-italic o_line_note' if line.display_type == 'line_note' else ''">
                                     <t t-if="line.display_type == 'product'" name="account_invoice_line_accountable">
-                                        <td name="account_invoice_line_name" class="text-start" style="vertical-align: middle; word-wrap: break-word;">
+                                        <td name="account_invoice_line_name" class="text-start" style="vertical-align: middle; word-wrap: break-word; font-size: 18px;">
                                             <span t-esc="line.product_id.name or line.name"/>
                                         </td>
-                                        <td class="text-end" style="vertical-align: middle; white-space: nowrap;">
+                                        <td class="text-end" style="vertical-align: middle; white-space: nowrap; font-size: 18px;">
                                             <span t-esc="('%g' % line.quantity).replace('.', ',')"/>
                                             <t t-if="line.product_uom_id and line.product_uom_id.category_id != uom_unit">
-                                                <span style="font-size: 10px;" t-esc="line.product_uom_id.name"/>
+                                                <span style="font-size: 13px;" t-esc="line.product_uom_id.name"/>
                                             </t>
                                         </td>
-                                        <td class="text-end" style="vertical-align: middle; white-space: nowrap;">
+                                        <td class="text-end" style="vertical-align: middle; white-space: nowrap; font-size: 18px;">
                                             <span t-field="line.price_unit"
                                                   t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
                                         </td>
-                                        <td class="text-end o_price_total" style="vertical-align: middle; white-space: nowrap;">
+                                        <td class="text-end o_price_total" style="vertical-align: middle; white-space: nowrap; font-size: 18px;">
                                             <span t-field="line.price_subtotal"/>
                                         </td>
                                     </t>
                                     <t t-elif="line.display_type in ('line_section', 'line_note')">
-                                        <td colspan="4">
+                                        <td colspan="4" style="font-size: 18px;">
                                             <span t-field="line.name" t-options="{'widget': 'text'}"/>
                                         </td>
                                     </t>
@@ -105,7 +105,7 @@
                                 <!-- Observação da linha (só quando a descrição difere do nome do produto) -->
                                 <tr t-if="line.display_type == 'product' and line.name and line.name.strip() not in (line.product_id.display_name or '', line.product_id.name or '')">
                                     <td colspan="4" class="text-start"
-                                        style="border: 1px solid #000; padding: 3px 5px; font-size: 12px; word-wrap: break-word;">
+                                        style="border: 1px solid #000; padding: 3px 5px; font-size: 16px; word-wrap: break-word;">
                                         <strong>OBS: </strong>
                                         <span t-esc="line.name.split('] ', 1)[-1] if line.name.startswith('[') else line.name"/>
                                     </td>
@@ -114,7 +114,7 @@
                         </tbody>
                     </table>
 
-                    <table style="width: 100%; margin-bottom: 4px;">
+                    <table style="width: 100%; margin-bottom: 4px; font-size: 18px;">
                         <tr>
                             <td class="text-start" style="width: 36%;"><strong>Total de Itens</strong></td>
                             <td class="text-end" style="width: 14%;">
@@ -128,7 +128,7 @@
                         -----------------------------------------------------<br/>
                     </h5>
 
-                    <table style="width: 100%; page-break-inside: avoid; font-size: 14px;">
+                    <table style="width: 100%; page-break-inside: avoid; font-size: 20px;">
                         <tr t-if="o.amount_untaxed != o.amount_total" class="o_subtotal">
                             <td class="text-start"><strong>Subtotal</strong></td>
                             <td class="text-end"><span t-field="o.amount_untaxed"/></td>
@@ -175,12 +175,12 @@
                     <br/>
                     <table style="width:100%">
                         <tr>
-                            <td style="text-align: center; font-size: 14px; height: 24px; width: 100%;">
+                            <td style="text-align: center; font-size: 18px; height: 28px; width: 100%;">
                                 <strong>______________________________</strong>
                             </td>
                         </tr>
                         <tr>
-                            <td style="text-align: center; font-size: 13px; height: 24px; width: 100%;">
+                            <td style="text-align: center; font-size: 18px; height: 28px; width: 100%;">
                                 <strong><span t-field="o.partner_id.name"/></strong>
                             </td>
                         </tr>
@@ -188,7 +188,7 @@
                     <br/>
                     <table style="width:100%">
                         <tr>
-                            <td style="text-align: left; font-size: 12px; width: 100%;">
+                            <td style="text-align: left; font-size: 16px; width: 100%;">
                                 <strong>Prazo máximo para retirada: 45 dias.<br/>
                                 Após este prazo, a peça será doada a instituição<br/>
                                 filantrópica.</strong>

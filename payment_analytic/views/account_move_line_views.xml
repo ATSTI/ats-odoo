@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+	<record id="receivable_payable_analytic_view_tree" model="ir.ui.view">
+		<field name="name">receivable_payable_analytic.view.tree</field>
+		<field name="model">account.move.line</field>
+		<field name="inherit_id" ref="payment_account_move_line.receivable_payable_view_tree" />
+		<field name="arch" type="xml">
+			<field name="account_id" position="after">
+				<field name="general_account_id" readonly="1"/>
+			</field>
+			<field name="account_id" position="attributes">
+				<attribute name="invisible">1</attribute>
+			</field>
+			<field name="name" position="after">
+				<field name="product_name" readonly="1"/>
+			</field>
+			<field name="name" position="attributes">
+				<attribute name="invisible">1</attribute>
+			</field>
+			<field name="company_currency_id" position="after">
+				<field name="analytic_distribution" widget="analytic_distribution" readonly="1"/>
+			</field>
+		</field>
+	</record>
+
+	<record id="account_analytic_view_form" model="ir.ui.view">
+		<field name="name">account_analytic.view.form</field>
+		<field name="model">account.move.line</field>
+		<field name="inherit_id" ref="account.view_move_line_form" />
+		<field name="arch" type="xml">
+			<field name="move_id" position="after">
+				<field name="product_name" readonly="1"/>
+				<field name="general_account_id" readonly="1"/>
+			</field>
+		</field>
+	</record>
+</odoo>

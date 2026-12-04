@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- Tree das faturas -->
+    <record id="view_invoice_tree_inherit_category" model="ir.ui.view">
+        <field name="name">account.move.tree.inherit.category</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_invoice_tree"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="category_id"
+                       widget="many2many_tags"
+                       optional="show"/>
+            </xpath>
+
+        </field>
+    </record>
+
+    <!-- Formulário das faturas -->
+    <record id="view_move_form_inherit_category" model="ir.ui.view">
+        <field name="name">account.move.form.inherit.category</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//field[@name='invoice_date']" position="after">
+                <field name="category_id"
+                       widget="many2many_tags"/>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

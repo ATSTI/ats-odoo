@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<odoo>
+    <record id="view_payment_term_incash_form" model="ir.ui.view">
+        <field name="name">view.payment.term.incash.form</field>
+        <field name="model">account.payment.term</field>
+        <field name="inherit_id" ref="account.view_payment_term_form" />
+        <field name="priority">202</field>
+        <field name="arch" type="xml">
+            <field name="display_on_invoice" position="after">
+                <group string="Desconto de Boleto Bancário" name="group_discount_bank_bill">
+                    <field name="in_cash" />
+                    <field name="discount_perc" attrs="{'invisible': [('in_cash', '=', False)]}" />
+                </group>
+                <group string="Anuidade">
+                    <field name="annual" />
+                    <field name="annual_fee" attrs="{'invisible': [('annual', '=', False)]}" />
+                </group>
+            </field>
+        </field>
+    </record>
+</odoo>

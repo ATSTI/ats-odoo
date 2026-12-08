@@ -11,7 +11,7 @@
     'description': """
         Este Módulo possibilita fazer apartir de um contrato, o seu respectivo faturamento
     """,
-    'author': 'Carlos Silveira, Mauricio-ATS, ATSTi Soluções',
+    'author': 'ATSTi Soluções',
     'website': '',
     'depends': ['l10n_br_contract','l10n_br_account', 'l10n_br_account_payment_brcobranca'],
     'data': [

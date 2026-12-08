@@ -18,8 +18,8 @@ class FsmLocation(models.Model):
         for rec in self.filtered(lambda r: not r.analytic_account_id):
             rec.analytic_account_id = account.id
 
-    @api.model_create_multi
-    def create(self, vals_list):
-        records = super().create(vals_list)
-        records._set_analytic_account()
-        return records
+    # @api.model_create_multi
+    # def create(self, vals_list):
+    #     records = super().create(vals_list)
+    #     records._set_analytic_account()
+    #     return records

@@ -4,7 +4,10 @@
 {
     "name": "L10n Br Pos Nfce",
     "summary": """
-        NFC-E no Ponto de Venda""",
+        NFC-E no Ponto de Venda 
+        Objetivo: Gerar as faturas carregado informações fiscais.
+          Para permitir a emissao da NFe pelas vendas do POS
+    """,
     "version": "16.0.0.0.0",
     "license": "AGPL-3",
     "author": "Odoo Community Association (OCA)",

@@ -6,8 +6,8 @@ from odoo import _, fields, models
 class Operation(models.Model):
     _inherit = "l10n_br_fiscal.operation"
 
-    def _line_domain(self, company, partner, product):
-        domain = super()._line_domain(company, partner, product)
+    def _line_domain(self, company, partner, product, ind_final=None):
+        domain = super()._line_domain(company, partner, product, ind_final=ind_final)
         fiscal_type = product.fiscal_type
         icms_origin = product.icms_origin
         if product:

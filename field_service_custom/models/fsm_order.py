@@ -322,6 +322,7 @@ class FSMOrder(models.Model):
                     company=company,
                     partner=billed_partner,
                     product=product,
+                    ind_final=None,
                 )
 
             invoice_line_vals.append(

@@ -367,7 +367,10 @@ class PosSession(models.Model):
                     prd = prod_obj.sudo().search([('id', '=', codpro)], limit=1)
                 else:
                     prd = prod_obj.sudo().search([('default_code', '=', codpro)], limit=1)
-                if prd and prd.default_code != line.get('codpro'):
+                if prd and (
+                       (prd.default_code != line.get('codpro') and
+                       (prd.name != line.get('name')))
+                    ):
                     prd = prod_obj.sudo().search(
                         [('default_code', '=', line['codpro'])], limit=1)
 

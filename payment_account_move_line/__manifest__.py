@@ -1,20 +1,18 @@
-# Copyright (C) 2025 - ATSTi
-# License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
+# Copyright (C) 2026 - ATSTi
+# License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
 
 {
     'name': 'Payment Account Move Line',
-    'version': '18.0.1.0.0',
+    'version': '1.0',
     'category': 'Accounting',
     'license': 'AGPL-3',
     'sequence': 2,
     'summary': 'Financeiro: Pagamento e Recebimento de Linhas de Faturas',
     'description': """
 Payment Account Move Line
-==========================
-
+=========================
 Este módulo adiciona funcionalidades para pagamento e recebimento
 de linhas específicas das faturas.
-
 Funcionalidades:
 - Permite pagar ou receber linhas individuais de faturas;
 - Facilita o controle financeiro detalhado.
@@ -33,5 +31,4 @@ Funcionalidades:
     ],
     'installable': True,
     'application': False,
-    'auto_install': False,
 }

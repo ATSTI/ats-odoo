@@ -3,7 +3,7 @@
 
 {
     'name': 'Faturamento Contrato',
-    'version': '18.0',
+    'version': '1.0',
     'category': 'Contract Management',
     'license': 'AGPL-3',
     'sequence': 2,

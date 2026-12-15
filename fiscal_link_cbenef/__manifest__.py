@@ -10,8 +10,9 @@
     'summary': 'Ligação Fiscal - cBenef (benefício fiscal)',
     'description': """
 Ligação Fiscal - cBenef (benefício fiscal)
-=======================
-Este módulo adiciona ao ICMS o benefício fiscal e faz a busca a partir deles, além disso a instalação do módulo preencha de acordo com a tabela a classifcação respectiva do cBenef
+==========================================
+Este módulo adiciona ao ICMS o benefício fiscal e faz a busca a partir deles, 
+além disso a instalação do módulo preencha de acordo com a tabela a classifcação respectiva do cBenef
     """,
     'author': 'ATSTi Soluções',
     'maintainer': 'Mauricio-ATS, ATSTi',

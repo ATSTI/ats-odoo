@@ -1,26 +1,30 @@
 # Copyright (C) 2025 - ATSTi
-# License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
+# License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
 {
-    'name': 'Linhas do Diário - Pagamento',
-    'version': '18.0',
-    'category': 'Others',
+    'name': 'Payment Account Move Line',
+    'version': '18.0.1.0.0',
+    'category': 'Accounting',
     'license': 'AGPL-3',
     'sequence': 2,
-    'summary': 'Adiciona pagamento para linhas do diário',
+    'summary': 'Financeiro: Pagamento e Recebimento de Linhas de Faturas',
     'description': """
-Linhas do Diário - Pagamento
-============================
-Este módulo adiciona campos e funcionalidades relacionadas a dados de pagamento 
-associados às linhas do diário, permitindo melhor controle e rastreabilidade 
-no cadastro de clientes/fornecedores.
+Payment Account Move Line
+==========================
+
+Este módulo adiciona funcionalidades para pagamento e recebimento
+de linhas específicas das faturas.
+
+Funcionalidades:
+- Permite pagar ou receber linhas individuais de faturas;
+- Facilita o controle financeiro detalhado.
     """,
     'author': 'ATSTi Soluções',
-    'maintainer': 'Carlos Silveira, Mauricio-ATS, ATSTi',
+    'maintainer': 'Carlos R. Silveira, Mauricio-ATS, ATSTi',
     'website': 'https://github.com/ATSTI/ats-odoo',
     'depends': [
-        'l10n_br_account',
-        'l10n_br_account_due_list',
+        'account',
+        'account_due_list',
     ],
     'data': [
         'security/ir.model.access.csv',
@@ -29,4 +33,5 @@ no cadastro de clientes/fornecedores.
     ],
     'installable': True,
     'application': False,
+    'auto_install': False,
 }

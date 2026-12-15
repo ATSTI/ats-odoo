@@ -1,12 +1,10 @@
-# License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
+from odoo import fields, models
 
-from odoo import api, fields, models
 
-class AccountMoveLine(models.Model):
-    _inherit = "account.move.line"
+class AccountMove(models.Model):
+    _inherit = "account.move"
 
-    @api.onchange("product_uom_id")
-    def _onchange_product_uom_id(self):
-        if self.product_uom_id:
-            self.uot_id = self.product_uom_id.id
-    
+    company_nfe_environment = fields.Selection(
+        related="company_id.nfe_environment",
+        string="Ambiente NFe da Empresa",
+    )

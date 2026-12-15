@@ -12,6 +12,7 @@
         # View
         "views/account_invoice_view.xml",
         "views/account_move_live_form.xml",
+        "views/fiscal_views.xml",
     ],
     "demo": [
     ],

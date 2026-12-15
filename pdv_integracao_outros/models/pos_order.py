@@ -375,19 +375,28 @@ class PosSession(models.Model):
                         [('default_code', '=', line['codpro'])], limit=1)
 
                 descricao = line['name']
-                if not prd and 'Troca' in descricao:
-                    prd = prod_obj.search([('default_code', '=', 'troca')])
+                is_troca = 'troca' in descricao.lower() or 'devolucao' in descricao.lower()
+
+                if not prd and is_troca:
+                    prd = prod_obj.search([('default_code', '=', 'troca')], limit=1)
                 if not prd:
                     prd = prod_obj.sudo().search(
                         [('name', 'ilike', line['name'])], limit=1)
                     if len(str(line['product_id'])) < 10 and not prd:
-                        prd = prod_obj.search([('id', '=', line['product_id'])])
+                        prd = prod_obj.search([('id', '=', line['product_id'])], limit=1)
                     if not prd:
-                        prd = prod_obj.search([('default_code', '=', '321')])
+                        prd = prod_obj.search([('default_code', '=', '321')], limit=1)
                         descricao = f"{descricao} - PRODUTO NAO LOCALIZADO"
 
-                if 'Troca' in descricao:
-                    troca_total += line['price_unit'] * line['qty']
+                # Garante que preço unitário e quantidade tenham os sinais corretos
+                qty = float(line.get('qty') or 0.0)
+                price_unit = float(line.get('price_unit') or 0.0)
+
+                if is_troca:
+                    # Padrão Odoo POS: preço positivo e quantidade negativa
+                    price_unit = abs(price_unit)
+                    qty = -abs(qty)
+                    troca_total += price_unit * qty  # Já vai somar negativo
 
                 # percentual EXATO vindo do script externo (0-100)
                 perc = float(line.get('discount') or 0.0)
@@ -397,23 +406,42 @@ class PosSession(models.Model):
                     perc = 100.0
 
                 # Calcular primeiro o preço unitário com desconto
-                price = line['price_unit'] * (1 - (perc or 0.0) / 100.0)
-                subtotal = price * line['qty']
+                price = price_unit * (1 - (perc or 0.0) / 100.0)
+                subtotal = price * qty
 
                 vals_item = {
                     'name': descricao,
                     'product_id': prd.id,
                     'full_product_name': line['name'],
-                    'qty': line['qty'],
-                    'price_unit': line['price_unit'],
+                    'qty': qty,
+                    'price_unit': price_unit,
                     'discount': perc,
-                    # Deve ser fornecido, caso contrário viola a restrição NOT NULL
                     'price_subtotal': subtotal,
                     'price_subtotal_incl': subtotal,
                 }
 
-
                 list_adi.append(vals_item)
+
+            # --- NOVO BLOCO: Ajusta centavos na linha de troca antes de gravar ---
+            total_itens = round(sum(item['price_subtotal_incl'] for item in list_adi), 2)
+            total_pags = round(sum(
+                pag_ids[2]['amount'] for pag_ids in ped['statement_ids']
+                if pag_ids[2]['journal'] not in ('R-', 'S-', 'U-')
+            ), 2)
+            diff_troca = round(total_itens - total_pags, 2)
+
+            # Se sobrou diferença pequena (ex: 0.01 ou -0.01) e existe linha de troca, absorve nela
+            if 0 < abs(diff_troca) <= 0.05:
+                for item in reversed(list_adi):
+                    if item['qty'] < 0:  # É a linha de troca
+                        novo_sub = round(item['price_subtotal_incl'] - diff_troca, 2)
+                        item['price_subtotal'] = novo_sub
+                        item['price_subtotal_incl'] = novo_sub
+                        item['price_unit'] = abs(novo_sub / item['qty'])
+                        break
+
+            # Agora grava as linhas já fechadas no pedido
+            for vals_item in list_adi:
                 ped_id.write({'lines': [(0, 0, vals_item)]})
 
             # -------- pagamentos --------
@@ -515,6 +543,10 @@ class PosSession(models.Model):
             if metodo_pag and metodo_pag.name[:2] != '4-' and falha_pag:
                 if jrn and jrn.type in ('cash', 'bank'):
                     ped_id.action_pos_order_paid()
+            elif not ped['statement_ids'] and round(ped_id.amount_total, 2) == 0.0:
+                # Pedido 100% quitado via troca/devolução (sem pagamentos financeiros)
+                ped_id.action_pos_order_paid()
+
 
             # a prazo -> cria fatura
             if metodo_pag and metodo_pag.name[:2] == '4-':

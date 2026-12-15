@@ -1,0 +1,284 @@
+<odoo>
+    <record id="partner_view_order_form" model="ir.ui.view">
+        <field name="name">res.partner.form</field>
+        <field name="model">res.partner</field>
+        <field name="priority">9999</field>
+        <field name="inherit_id" ref="l10n_br_base.l10n_br_base_partner_form"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//page[@name='sales_purchases']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+
+            <xpath expr="//page[@name='internal_notes']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+
+            <xpath expr="//page[@name='accounting']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+
+            <field name="legal_name" position="replace">
+                <field colspan="4" name="legal_name" nolabel="1"
+                       style="background-color: #d2d2ff;"
+                       class="oe_edit_only"/>
+                <field colspan="4" name="legal_name" nolabel="1"
+                       class="oe_read_only"/>
+            </field>
+
+            <field name="vat" position="replace">
+                <field colspan="4" name="vat" nolabel="1"
+                       style="background-color: #d2d2ff;"
+                       class="oe_edit_only"/>
+                <field colspan="4" name="vat" nolabel="1"
+                       class="oe_read_only"/>
+                <field name="type" invisible="1"/>
+                <field name="fiscal_profile_id" invisible="1"/>
+            </field>
+
+            <xpath expr="//span[@name='address_name']" position="replace">
+                <span class="o_form_label o_td_label" name="address_name">
+                    <b invisible="not parent_id or type != 'contact'">
+                        Company Address
+                    </b>
+                    <b invisible="not parent_id or type != 'invoice'">
+                        Invoice Address
+                    </b>
+                    <b invisible="not parent_id or type != 'delivery'">
+                        Delivery Address
+                    </b>
+                    <b invisible="not parent_id or type != 'other'">
+                        Other Address
+                    </b>
+                    <b invisible="not parent_id or type != 'private'">
+                        Private Address
+                    </b>
+                    <b invisible="parent_id and type">
+                        Endereço
+                    </b>
+                </span>
+            </xpath>
+
+            <xpath expr="//page[@autofocus='autofocus']" position="attributes">
+                <attribute name="string">Contatos &amp; Endereços</attribute>
+                <attribute name="autofocus">0</attribute>
+            </xpath>
+
+            <xpath expr="//div[hasclass('o_address_format')]" position="replace">
+                <div class="o_address_format">
+
+                    <field name="zip"
+                        placeholder="CEP..."
+                        class="o_address_zip"
+                        style="background-color: #d2d2ff; width: 70%;"/>
+
+                    <button name="zip_search"
+                            type="object"
+                            invisible="country_id != %(base.br)d"
+                            class="btn-sm btn-link mb4 fa fa-search oe_edit_only"
+                            aria-label="Pesquisar CEP"
+                            title="Pesquisar CEP"/>
+
+                    <field name="street_name"
+                        placeholder="Rua..."
+                        class="o_address_street"
+                        style="background-color: #d2d2ff;"/>
+
+                    <field name="street_number"
+                        placeholder="Número..."
+                        class="o_address_street"
+                        style="background-color: #d2d2ff;"/>
+
+                    <field name="street2"
+                        placeholder="Complemento..."
+                        class="o_address_street"/>
+
+                    <field name="district"
+                        placeholder="Bairro..."
+                        class="o_address_street"
+                        style="background-color: #d2d2ff;"/>
+
+                    <field name="city_id"
+                        placeholder="Cidade..."
+                        class="o_address_city"
+                        style="background-color: #d2d2ff;"
+                        options="{'no_open': True, 'no_create': True}"
+                        invisible="country_id != %(base.br)d"/>
+
+                    <field name="city"
+                        placeholder="Cidade..."
+                        class="o_address_city"
+                        force_save="1"
+                        invisible="country_id == %(base.br)d"/>
+
+                    <field name="state_id"
+                        domain="[('country_id', '=', country_id)]"
+                        placeholder="Estado..."
+                        class="o_address_state"
+                        style="background-color: #d2d2ff;"
+                        options="{'no_open': True, 'no_create': True}"/>
+
+                    <field name="country_id"
+                        placeholder="País..."
+                        class="o_address_country"
+                        options="{'no_open': True, 'no_create': True}"/>
+
+                </div>
+            </xpath>
+
+            <page position="replace" name="fiscal"/>
+
+            <page position="before" name="contact_addresses">
+                <page string="Fiscal" name="fiscal" autofocus="autofocus">
+                    <group>
+                        <group string="Perfil Fiscal" name="fiscal_profile">
+                            <field name="fiscal_profile_id"
+                                force_save="1"
+                                groups="l10n_br_fiscal.group_user"/>
+
+                            <field name="ind_ie_dest"
+                                force_save="1"
+                                readonly="fiscal_profile_id != False"/>
+
+                            <field name="tax_framework"
+                                string="Tipo empresa"
+                                force_save="1"
+                                readonly="fiscal_profile_id != False"/>
+
+                            <field name="ind_final"/>
+                            <field name="l10n_br_ie_code"/>
+                            <field name="l10n_br_im_code"/>
+                            <field name="l10n_br_isuf_code"/>
+                        </group>
+                    </group>
+                </page>
+            </page>
+
+            <page position="after" name="contact_addresses">
+                <page string="Outras Informações" name="other_info">
+
+                    <group name="container_row_2">
+                        <group string="Vendas" name="sale" priority="1">
+                            <field name="user_id"
+                                   domain="[('share', '=', False)]"/>
+
+                            <field string="Condições de Pagamento"
+                                   name="property_payment_term_id"
+                                   groups="account.group_account_invoice,account.group_account_readonly"/>
+
+                            <field string="Modo de Pagamento do Cliente"
+                                   name="customer_payment_mode_id"
+                                   groups="account.group_account_invoice,account.group_account_readonly"/>
+                        </group>
+                    </group>
+
+                    <group name="misc" string="Diversos">
+                        <field name="ref" string="Referência"/>
+                    </group>
+
+                    <group string="Lançamentos Contábeis"
+                           name="accounting_entries"
+                           groups="account.group_account_readonly">
+
+                        <field name="property_account_receivable_id"/>
+                        <field name="property_account_payable_id"/>
+                    </group>
+
+                    <group string="Compras" name="purchase" priority="2">
+                        <field string="Condições de pagamento"
+                               name="property_supplier_payment_term_id"
+                               groups="account.group_account_invoice,account.group_account_readonly"/>
+
+                        <field string="Modo de Pagamento do Fornecedor"
+                               name="supplier_payment_mode_id"
+                               groups="account.group_account_invoice,account.group_account_readonly"/>
+                    </group>
+
+                    <group name="internal_notes" string="Anotações Internas">
+                        <field name="comment" placeholder="Internal note..."/>
+                    </group>
+
+                </page>
+            </page>
+
+        </field>
+    </record>
+
+
+    <!-- <record id="l10n_br_base_res_partner_address_simple" model="ir.ui.view">
+        <field name="name">l10n_br_base.res.partner.address.simple</field>
+        <field name="model">res.partner</field>
+        <field name="priority">9999</field>
+        <field name="inherit_id" ref="l10n_br_base.l10n_br_base_res_partner_address"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//div[@class='o_address_format']" position="replace">
+                <field name="zip"
+                       placeholder="Zip code..."
+                       style="width: 70%"
+                       class="o_address_zip"
+                       required="True"/>
+            </xpath>
+
+        </field>
+    </record> -->
+
+
+    <record id="l10n_br_base_res_partner_code_fields" model="ir.ui.view">
+        <field name="name">l10n_br_base.res.partner.code.fields</field>
+        <field name="model">res.partner</field>
+        <field name="priority">9999</field>
+        <field name="inherit_id" ref="l10n_br_base.l10n_br_base_partner_form"/>
+        <field name="arch" type="xml">
+
+            <!-- <xpath expr="//field[@name='l10n_br_ie_code']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath> -->
+
+            <xpath expr="//field[@name='l10n_br_im_code']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='l10n_br_isuf_code']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+
+        </field>
+    </record>
+
+
+    <record id="res_company_form_layout" model="ir.ui.view">
+        <field name="name">res.company.form.layout</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+
+            <!-- Telefone e celular: esquerda, logo abaixo do endereço -->
+            <xpath expr="//div[hasclass('o_address_format')]" position="after">
+                <field name="phone" position="move"/>
+                <field name="mobile" position="move"/>
+            </xpath>
+
+            <!-- Dados da empresa: direita, antes do e-mail -->
+            <xpath expr="//field[@name='email']" position="before">
+                <!-- <field name="sale_invoicing_policy" position="move"/> -->
+
+                <!-- CNPJ/CPF (label e div criados pelo l10n_br_cnpj_search) -->
+                <xpath expr="//label[@for='vat']" position="move"/>
+                <field name="vat" position="move"/>
+                <xpath expr="//label[@for='vat_formatted_cnpj']" position="move"/>
+                <xpath expr="//div[field[@name='vat_formatted_cnpj']]" position="move"/>
+
+                <field name="company_registry" position="move"/>
+                <field name="legal_name" position="move"/>
+                <field name="l10n_br_ie_code" position="move"/>
+                <field name="l10n_br_im_code" position="move"/>
+                <field name="l10n_br_isuf_code" position="move"/>
+                <field name="state_tax_number_ids" position="move"/>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

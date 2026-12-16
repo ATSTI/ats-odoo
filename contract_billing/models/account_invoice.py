@@ -1,15 +1,24 @@
 # -*- coding: utf-8 -*-
 
+import logging
+
 from odoo import api, fields, models
+from odoo.exceptions import UserError
+
+_logger = logging.getLogger(__name__)
+
+# IDs de contract.tag (confira se são os mesmos em todos os ambientes)
+TAG_ESCALONADA = 2
+MULTIPLICADORES_FIXOS = {3: 50, 4: 60}
+LIMITE_POR_EXECUCAO = 50
+DATA_INICIAL = '2026-07-01 00:00:00'
 
 
 class AccountMove(models.Model):
     _inherit = 'account.move'
 
     email_send = fields.Boolean(string="Email enviado")
-
     move_tag_ids = fields.Many2many(comodel_name="contract.tag", string="Marcadores")
-
 
     # Campo relacionado ao website do parceiro, armazenado no banco e somente leitura.
     partner_website = fields.Char(
@@ -17,129 +26,98 @@ class AccountMove(models.Model):
         related="partner_id.website",
         store=True,
         readonly=True,
-        help="Espelha o campo Website do parceiro e persiste no registro da fatura."
+        help="Espelha o campo Website do parceiro e persiste no registro da fatura.",
     )
 
-    #FATURAMENTO PRODUTORES
+    # FATURAMENTO PRODUTORES
+
+    @api.model
     def _get_billing_producer_domain(self):
-        sale_model = self.env['sale.order']
-        invoice_model = self.env['account.move']
-        log_model = self.env['ir.logging']
+        """Confirma cotações em rascunho e lança a fatura correspondente.
 
-        multiplicadores = {
-            3: 50,
-            4: 60,
-        }
-
-        quotations = sale_model.search([
+        Cada cotação é isolada em um savepoint: se qualquer etapa falhar,
+        a confirmação e as alterações na fatura são desfeitas juntas.
+        """
+        cotacoes = self.env['sale.order'].search([
             ('state', '=', 'draft'),
-            ('create_date', '>=', '2025-07-01 00:00:00')
-        ],limit=50)
-        msg_log = ''
-        for sale in quotations:
+            ('create_date', '>=', DATA_INICIAL),
+        ], order='create_date, id')
+
+        processadas = []
+        for sale in cotacoes:
+            # Conta só os sucessos, para que falhas antigas não travem a fila
+            if len(processadas) >= LIMITE_POR_EXECUCAO:
+                break
             try:
-                sale.action_confirm()
-                msg_log += 'Confirmada: %s-%s' %(sale.name, sale.partner_id.name[:20])
+                with self.env.cr.savepoint():
+                    processadas.append(self._faturar_cotacao(sale))
             except Exception as e:
-                log_model.create({
-                    'name': 'Cron',
-                    'type': 'server',
-                    'level': 'error',
-                    'message': 'Erro ao confirmar cotação ' + sale.name + ': ' + str(e),
-                    'path': 'action_server',
-                    'func': 'cron',
-                    'line': 0,
-                })
-            inv = invoice_model.search([
-                ('state', '=', 'draft'),
-                ('move_type', '=', 'out_invoice'),
-                ('partner_id', '=', sale.partner_id.id)
-            ],limit=1)
+                _logger.warning(
+                    "Erro na cotação %s (%s): %s",
+                    sale.name, sale.partner_id.name, e,
+                    exc_info=True,
+                )
 
-            if not inv:
-                log_model.create({
-                    'name': 'Cron',
-                    'type': 'server',
-                    'level': 'error',
-                    'message': 'Erro: SEM Fatura para cliente : ' + sale.partner_id.name,
-                    'path': 'action_server',
-                    'func': 'cron',
-                    'line': 0,
-                })
-                continue
+        if processadas:
+            _logger.info("Faturamento produtores:\n%s", '\n'.join(processadas))
 
-            total_venda = sale.amount_total
-            multiplicador = 1
+    def _faturar_cotacao(self, sale):
+        """Processa uma cotação e retorna o resumo para o log."""
+        # Valida a fatura ANTES de confirmar a cotação
+        fatura = self.search([
+            ('state', '=', 'draft'),
+            ('move_type', '=', 'out_invoice'),
+            ('partner_id', '=', sale.partner_id.id),
+            ('company_id', '=', sale.company_id.id),
+        ], order='id', limit=1)
+        if not fatura:
+            _logger.info("Cliente sem fatura em rascunho.")
 
-            tag_ids = [tag.id for tag in inv.move_tag_ids]
-            if 2 in tag_ids:
-                if total_venda == 1:
-                    multiplicador = 90
-                elif total_venda in [2, 3, 4, 5]:
-                    multiplicador = 70
-                else:
-                    multiplicador = 60
-            else:
-                for tag_id in tag_ids:
-                    if tag_id in multiplicadores:
-                        multiplicador = multiplicadores[tag_id]
-                        break
+            raise UserError("Cliente sem fatura em rascunho.")
 
-            total_ajustado = total_venda * multiplicador
+        linha = fatura.invoice_line_ids.filtered(
+            lambda l: l.product_id and l.account_id
+        )[:1]
+        if not linha:
+            _logger.info("Fatura ID %s sem linha com produto e conta." % fatura.id)
+            raise UserError(
+                "Fatura ID %s sem linha com produto e conta." % fatura.id
+            )
 
-            if not inv.invoice_line_ids:
-                log_model.create({
-                    'name': 'Cron',
-                    'type': 'server',
-                    'level': 'error',
-                    'message': f"Erro sem linha de produto fatura (ID:{inv.id}: {sale.partner_id.name}",
-                    'path': 'action_server',
-                    'func': 'cron',
-                    'line': 0,
-                })
-                # raise ValueError('Fatura sem linhas para basear o produto.')
+        sale.action_confirm()
 
-            produto = inv.invoice_line_ids[0].product_id
-            conta = inv.invoice_line_ids[0].account_id
+        total = sale.amount_total
+        multiplicador = self._obter_multiplicador(fatura.move_tag_ids.ids, total)
 
-            if not produto or not conta:
-                raise ValueError('Produto ou conta da linha original não encontrada.')
+        # Os valores são lidos da linha antiga antes de ela ser removida
+        nova_linha = {
+            'product_id': linha.product_id.id,
+            'name': linha.product_id.name,
+            'quantity': 1,
+            'price_unit': total * multiplicador,
+            'account_id': linha.account_id.id,
+            'tax_ids': [(6, 0, linha.tax_ids.ids)],
+        }
+        fatura.write({'invoice_line_ids': [(5, 0, 0), (0, 0, nova_linha)]})
+        fatura.action_post()
 
-            try:
-                inv.write({'invoice_line_ids': [(5, 0, 0)]})
-                inv.write({
-                    'invoice_line_ids': [(0, 0, {
-                        'move_id': inv.id,
-                        'product_id': produto.id,
-                        'name': produto.name,
-                        'quantity': 1,
-                        'price_unit': total_ajustado,
-                        'account_id': conta.id,
-                    })]
-                })
-                inv._compute_amount()
-                inv.with_context(check_move_validity=False).action_post()
+        return "Confirmada: %s - %s | Fatura: %s - %s (mult.=%s)" % (
+            sale.name,
+            sale.partner_id.name[:20],
+            fatura.name,
+            fatura.state,
+            multiplicador,
+        )
 
-                status_final = inv.state
-                msg_log += ' | Fatura: %s - %s (mult.=%s) \n' %(inv.name, status_final, str(multiplicador))
-
-            except Exception as e:
-                log_model.create({
-                    'name': 'Cron',
-                    'type': 'server',
-                    'level': 'error',
-                    'message': f"Erro ao ajustar ou confirmar fatura (ID:{inv.id}): {str(e)}",
-                    'path': 'action_server',
-                    'func': 'cron',
-                    'line': 0,
-                })
-        if msg_log:
-            log_model.create({
-                'name': 'Cron',
-                'type': 'server',
-                'level': 'info',
-                'message': msg_log,
-                'path': 'action_server',
-                'func': 'cron',
-                'line': 0,
-            })
+    @api.model
+    def _obter_multiplicador(self, tag_ids, total):
+        if TAG_ESCALONADA in tag_ids:
+            if total == 1:
+                return 95
+            if total in (2, 3, 4, 5):
+                return 75
+            return 65
+        for tag_id, multiplicador in MULTIPLICADORES_FIXOS.items():
+            if tag_id in tag_ids:
+                return multiplicador
+        return 1

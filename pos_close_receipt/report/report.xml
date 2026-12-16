@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_pos_close_receipt" model="report.paperformat">
+        <field name="name">Cupom 80mm - Fechamento PDV</field>
+        <field name="default" eval="False"/>
+        <field name="format">custom</field>
+        <field name="page_height">297</field>
+        <field name="page_width">80</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">3</field>
+        <field name="margin_bottom">3</field>
+        <field name="margin_left">3</field>
+        <field name="margin_right">3</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_pos_session_close" model="ir.actions.report">
+        <field name="name">Recibo de Fechamento de Caixa</field>
+        <field name="model">pos.session</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">pos_close_receipt.report_pos_session_close</field>
+        <field name="report_file">pos_close_receipt.report_pos_session_close</field>
+        <field name="paperformat_id" ref="paperformat_pos_close_receipt"/>
+        <field name="print_report_name">'Recibo-Fechamento-%s' % (object.name.replace('/', '-'))</field>
+    </record>
+</odoo>

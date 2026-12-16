@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Layout enxuto para cupom 80mm: sem cabeçalho/rodapé da empresa -->
+    <template id="pos_close_receipt_layout">
+        <div class="article"
+             t-att-data-oe-model="o and o._name"
+             t-att-data-oe-id="o and o.id"
+             t-att-data-oe-lang="o and o.env.context.get('lang')">
+            <t t-out="0"/>
+        </div>
+    </template>
+
+    <!-- Corpo do recibo: usado no PDF e no form da pos.session -->
+    <template id="pos_close_receipt_body">
+        <div style="font-family:'Courier New',Courier,monospace;font-size:12px;line-height:1.4;color:#000;">
+            <div style="font-weight:bold;">CAIXA</div>
+            <div><t t-esc="d['print_dt']"/></div>
+            <div>CAIXA : <t t-esc="s.name"/></div>
+
+            <t t-if="d['sangria_fechamento'] is not None">
+                <table style="width:100%;margin-top:8px;">
+                    <tr>
+                        <td>Valor</td>
+                        <td style="text-align:right;white-space:nowrap;"><t t-esc="fmt(d['sangria_fechamento'])"/></td>
+                    </tr>
+                </table>
+                <div>Motivo :</div>
+                <div>Sangria Fechar Caixa</div>
+                <div style="margin-top:8px;">Assinatura :</div>
+                <div style="margin-top:20px;border-top:1px dashed #000;"></div>
+            </t>
+
+            <div style="margin-top:12px;font-weight:bold;">RESUMO CAIXA</div>
+            <div>CAIXA : <t t-esc="d['state_label']"/></div>
+            <div><t t-esc="d['state_dt']"/></div>
+
+            <table style="width:100%;margin-top:8px;">
+                <tr>
+                    <td>Saldo Inicial</td>
+                    <td style="text-align:right;white-space:nowrap;"><t t-esc="fmt(d['opening'])"/></td>
+                </tr>
+                <tr>
+                    <td>Entradas (Dinheiro)</td>
+                    <td style="text-align:right;white-space:nowrap;"><t t-esc="fmt(d['cash_payments'])"/></td>
+                </tr>
+                <t t-foreach="d['reforcos']" t-as="m">
+                    <tr>
+                        <td>R-<t t-esc="m['name']"/></td>
+                        <td style="text-align:right;white-space:nowrap;"><t t-esc="fmt(m['amount'])"/></td>
+                    </tr>
+                </t>
+                <t t-foreach="d['sangrias']" t-as="m">
+                    <tr>
+                        <td>S-<t t-esc="m['name']"/></td>
+                        <td style="text-align:right;white-space:nowrap;"><t t-esc="fmt(m['amount'])"/></td>
+                    </tr>
+                </t>
+                <t t-if="d['sangria_fechamento'] is not None">
+                    <tr>
+                        <td>S-Sangria Fechar Caixa :<t t-esc="s.id"/></td>
+                        <td style="text-align:right;white-space:nowrap;"><t t-esc="fmt(d['sangria_fechamento'])"/></td>
+                    </tr>
+                </t>
+            </table>
+
+            <div style="border-top:1px dashed #000;margin:4px 0;"></div>
+            <table style="width:100%;">
+                <tr>
+                    <td>Total Reforço</td>
+                    <td style="text-align:right;white-space:nowrap;"><t t-esc="fmt(d['total_reforco'])"/></td>
+                </tr>
+                <tr>
+                    <td>Total Sangria</td>
+                    <td style="text-align:right;white-space:nowrap;"><t t-esc="fmt(d['total_sangria'])"/></td>
+                </tr>
+                <tr>
+                    <td>Saldo Caixa</td>
+                    <td style="text-align:right;white-space:nowrap;"><t t-esc="fmt(d['cash_expected'])"/></td>
+                </tr>
+                <t t-if="d['sangria_fechamento'] is not None">
+                    <tr>
+                        <td>Contado</td>
+                        <td style="text-align:right;white-space:nowrap;"><t t-esc="fmt(d['sangria_fechamento'])"/></td>
+                    </tr>
+                    <tr>
+                        <td>Diferença</td>
+                        <td style="text-align:right;white-space:nowrap;"><t t-esc="fmt(d['difference'])"/></td>
+                    </tr>
+                </t>
+            </table>
+
+            <div style="border-top:1px dashed #000;margin:8px 0 4px 0;"></div>
+            <table style="width:100%;">
+                <t t-foreach="d['methods']" t-as="m">
+                    <tr>
+                        <td><t t-esc="m['name']"/></td>
+                        <td style="text-align:right;white-space:nowrap;"><t t-esc="fmt(m['amount'])"/></td>
+                    </tr>
+                </t>
+            </table>
+
+            <div style="border-top:1px dashed #000;margin:8px 0 4px 0;"></div>
+            <table style="width:100%;">
+                <tr>
+                    <td>Total Vendas (<t t-esc="d['orders_count']"/>)</td>
+                    <td style="text-align:right;white-space:nowrap;"><t t-esc="fmt(d['total_sales'])"/></td>
+                </tr>
+            </table>
+        </div>
+    </template>
+
+    <!-- Documento PDF (cupom 80mm) -->
+    <template id="report_pos_session_close">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="s">
+                <t t-set="o" t-value="s"/>
+                <t t-set="d" t-value="receipt[s.id]"/>
+                <t t-call="pos_close_receipt.pos_close_receipt_layout">
+                    <div class="page" t-att-style="'page-break-after:always;' if not s_last else None">
+                        <t t-call="pos_close_receipt.pos_close_receipt_body"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

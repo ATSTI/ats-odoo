@@ -1,0 +1,18 @@
+<templates id="template" xml:space="preserve">
+    <t t-name="pos_close_receipt.ClosePos"
+       t-inherit="point_of_sale.ClosePosPopup"
+       t-inherit-mode="extension"
+       owl="1">
+
+        <xpath expr="//footer" position="inside">
+            <div class="button" t-on-click="printCloseReceipt">
+                <i class="fa fa-print"
+                   role="img"
+                   aria-label="Imprimir recibo"
+                   title="Imprimir recibo"/>
+                Imprimir recibo
+            </div>
+        </xpath>
+
+    </t>
+</templates>

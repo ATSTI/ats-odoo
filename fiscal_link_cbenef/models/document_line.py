@@ -1,115 +1,101 @@
-# License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
+from odoo import api, models
 
-from odoo import api, models, _, fields
-from odoo.exceptions import UserError
-
-from odoo.addons.l10n_br_fiscal.constants.fiscal import (
-    DOCUMENT_ISSUER_COMPANY,
-)
 
 class DocumentLineMixin(models.AbstractModel):
     _inherit = "l10n_br_fiscal.document.line.mixin"
 
-    cbenef_id = fields.Many2one(
-        "l10n_br_fiscal.icms.cbenef",
-        string="Benefício Fiscal (CST)",
-        domain="[('icms_cst_ids','in',icms_cst_id)]"
+    # # o decorator precisa ser repetido, senão o onchange deixa de disparar
+    @api.onchange(
+        "icms_base",
+        "icms_percent",
+        "icms_reduction",
+        "icms_value",
+        "icms_destination_base",
+        "icms_origin_percent",
+        "icms_destination_percent",
+        "icms_sharing_percent",
+        "icms_origin_value",
+        "icms_tax_benefit_id",
     )
+    def _onchange_icms_fields(self):
+        benefit = self.icms_tax_benefit_id
+        # benefício sem imposto: mantém o ICMS e o CST que já estão na linha
+        if benefit and not benefit.tax_id:
+            return
+        return super()._onchange_icms_fields()
 
-    def _prepare_fields_icms(self, tax_dict):
-        res = super()._prepare_fields_icms(tax_dict)
+    def _get_icms_cst_from_tax(self):
+        """CST do ICMS mapeado para a linha.
+
+        O icms_cst_id da linha ainda não foi calculado quando o
+        _compute_fiscal_tax_ids roda, então o CST vem do imposto mapeado.
+        """
+        self.ensure_one()
+        tax = self.fiscal_tax_ids.filtered(lambda t: t.tax_domain == "icms")[:1]
+        if not tax:
+            return self.env["l10n_br_fiscal.cst"]
+        return tax.cst_out_id if self.fiscal_operation_type == "out" else tax.cst_in_id
+
+    def _compute_fiscal_tax_ids(self):
+        previous = {rec: rec.icms_tax_benefit_id for rec in self}
+        res = super()._compute_fiscal_tax_ids()
         for rec in self:
-            if not hasattr(rec, 'move_id'):
-                return res
+            if not rec.tax_classification_id:
+                # Por algum motivo não ta levando o tax_classification
+                # da primeira vez, isto resolve
+                rec.tax_classification_id = (
+                    rec.fiscal_operation_line_id._get_tax_classification(
+                        rec._get_company()
+                    )
+                )
+            prev = previous[rec]
+            if prev and not prev.icms_regulation_id:
+                # escolha manual (sem regulamento) vale mais que o NCM
+                benefit = prev
             else:
-                cond = rec.icms_cst_id and rec.cbenef_id and rec.move_id.issuer == DOCUMENT_ISSUER_COMPANY
-            if cond:
-                # if rec.get_benefit_type(rec.icms_cst_id.code) != '0':
-                cbenefs = rec.env['l10n_br_fiscal.icms.cbenef'].search([('icms_cst_ids', 'in', rec.icms_cst_id.id)])
-                if rec.cbenef_id in cbenefs:
-                    Tax_Definition = rec.env['l10n_br_fiscal.tax.definition']
-                    tax_benefit = Tax_Definition.search([
-                        ('is_benefit', '=', True),
-                        ('cst_id', '=', rec.icms_cst_id.id),
-                        ('tax_group_id', '=', rec.icms_cst_id.tax_group_id.id),
-                        ('fiscal_operation_line_id', '=', rec.fiscal_operation_line_id.id),
-                    ], limit=1)
-                    if tax_benefit:
-                        rec.icms_tax_benefit_id = tax_benefit.id
-                else:
-                    rec.cbenef_id = False
-                    rec.icms_tax_benefit_id = False
+                # cBenef fixo no NCM tem prioridade sobre o mapeamento
+                benefit = rec.ncm_id.icms_tax_benefit_id or rec.icms_tax_benefit_id
+            if not benefit:
+                continue
+            cst = rec._get_icms_cst_from_tax()
+            if cst and benefit.cst_id != cst:
+                sibling = benefit.search(
+                    [
+                        ("is_benefit", "=", True),
+                        ("state_from_id", "=", benefit.state_from_id.id),
+                        ("code", "=", benefit.code),
+                        ("cst_id", "=", cst.id),
+                    ],
+                    limit=1,
+                )
+                if sibling:
+                    benefit = sibling
+            rec.icms_tax_benefit_id = benefit
         return res
 
-    @api.depends("cbenef_id")
-    def _compute_fiscal_tax_ids(self):
-        for rec in self:
-            if not rec.cbenef_id:
+    # ------------------------------------------------------------------
+    # Propaga para o NCM o benefício escolhido à mão na linha
+    # ------------------------------------------------------------------
+    def _propagate_icms_benefit_to_ncm(self):
+        if self.env.context.get("skip_ncm_benefit"):
+            return
+        for line in self:
+            benefit = line.icms_tax_benefit_id
+            ncm = line.ncm_id
+            if not benefit or not ncm or ncm.icms_tax_benefit_id:
                 continue
-            if rec.cbenef_id.code == 'SP00SEMCBENEF' or not rec.cbenef_id.code:
-                rec.icms_tax_benefit_id = False
+            # Benefício ligado a um regulamento vem do mapeamento automático,
+            # não de uma escolha manual: não vira regra do NCM.
+            if benefit.icms_regulation_id or line._is_imported():
                 continue
-            # if rec.ncm_id and not rec.ncm_id.cbenef_id:
-            #     rec.ncm_id.cbenef_id = rec.cbenef_id.id
-            Tax_Definition = rec.env['l10n_br_fiscal.tax.definition']
-            Tax_Group = rec.env['l10n_br_fiscal.tax.group']
-
-            icms_group = Tax_Group.search([('name', '=', 'ICMS')], limit=1)
-            
-            tax_benefit = Tax_Definition.search([
-                ('is_benefit', '=', True),                
-                ('tax_domain', '=', 'icms'),
-                ('code', '=', rec.cbenef_id.code),
-            ], limit=1)
-
-            if not tax_benefit:
-                tax_benefit = Tax_Definition.create({
-                    'tax_group_id': icms_group.id,
-                    'custom_tax': True,
-                    'tax_id': rec.icms_tax_id.id,
-                    'is_benefit': True,
-                    'code': rec.cbenef_id.code,
-                    'description': rec.cbenef_id.description,
-                    'benefit_type': rec.get_benefit_type(
-                        rec.icms_cst_id.code if rec.icms_cst_id else False
-                    ),
-                    'state_from_id': rec.env['res.country.state'].search([('code', '=', 'SP')], limit=1).id,
-                })
-                tax_benefit.display_name = f"{icms_group.name} - f{rec.icms_cst_id.code} - {rec.cbenef_id.code} - {rec.cbenef_id.description}"
-                tax_benefit._onchange_tax_id()
-            # ACREDITO q isso aqui abaixo poderia levar o usuario a fazer coisa errada, se quiser mudar tem q entrar no NCM e mudar.
-            # else:
-                # if tax_benefit.code != rec.cbenef_id.code:
-                    # rec.cbenef_id = False
-                    # erros = "Já existe um benefício fiscal cadastrado para essa CST, altere a linha da operação fiscal e o cBenef no NCM se existir."
-                    # raise UserError(_(f"{erros}"))
-                    # tax_benefit.write({
-                    #     'code': rec.cbenef_id.code,
-                    #     'description': rec.cbenef_id.description,
-                    #     'benefit_type': rec.get_benefit_type(
-                    #         rec.icms_cst_id.code if rec.icms_cst_id else False
-                    #     ),
-                    #     'state_from_id': rec.env['res.country.state'].search([('code', '=', 'SP')], limit=1).id,
-                    # })
-                    # tax_benefit.display_name = f"{icms_group.name} - f{rec.icms_cst_id.code} - {rec.cbenef_id.code} - {rec.cbenef_id.description}"
-                    # tax_benefit._onchange_tax_id()
-            # if rec.ncm_id and not rec.ncm_id.cbenef_id:
-            #     rec.ncm_id.cbenef_id = rec.cbenef_id.id
-
-            rec.icms_tax_benefit_id = tax_benefit.id
-        return super()._compute_fiscal_tax_ids()
-
-    def get_benefit_type(self, cst):
-        if cst in ['30', '40', '400']:
-            return '1'
-        if cst in ['20']:
-            return '2'
-        if cst in ['51']:
-            return '3'
-        if cst in ['41']:
-            return '7'        
-        if cst in ['50']:
-            return '4'
-        if cst in ['90']:
-            return '9'
-        return '0'
+            ncm_sudo = ncm.sudo().with_context(skip_ncm_benefit=True)
+            ncm_sudo.write({"icms_tax_benefit_id": benefit.id})
+            ncm_sudo.message_post(
+                body=self.env._(
+                    "Benefício fiscal %(benefit)s definido a partir de uma linha "
+                    "de documento fiscal por %(user)s.",
+                    benefit=benefit.display_name,
+                    user=self.env.user.name,
+                ),
+                author_id=self.env.user.partner_id.id,
+            )

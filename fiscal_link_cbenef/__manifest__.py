@@ -19,14 +19,13 @@ além disso a instalação do módulo preencha de acordo com a tabela a classifc
     'website': 'https://github.com/ATSTI/ats-odoo',
     'depends': [
         'l10n_br_fiscal',
-        'l10n_br_account',
-        'l10n_br_nfe',
+        'document_validations',
     ],
     'data': [
-        'security/ir.model.access.csv',
-        'views/cbenef_view.xml',
+        # 'security/ir.model.access.csv',
+        # 'views/cbenef_view.xml',
         'views/ncm_view.xml',
-        'views/document_line_view.xml',
+        'views/account_line_view.xml',
     ],
     'post_init_hook': 'post_init_hook',
     'installable': True,

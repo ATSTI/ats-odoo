@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="assets_backend" name="switch_company_search assets" inherit_id="web.assets_backend">
+        <xpath expr="." position="inside">
+            <script type="text/javascript" src="/web_switch_company_search/static/src/js/switch_company_search.js"/>
+            <link rel="stylesheet" type="text/scss" href="/web_switch_company_search/static/src/scss/switch_company_search.scss"/>
+        </xpath>
+    </template>
+</odoo>

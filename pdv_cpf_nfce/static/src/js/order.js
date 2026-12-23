@@ -92,12 +92,31 @@ odoo.define('pdv_cpf_nfce.pos_extra_note_button', function(require) {
         order.cnpj_cpf = '';
     }
 
+    // Limpa o CPF/CNPJ do cliente do pedido na memória do PDV.
+    function limparCpfCliente(order) {
+        const partner = order.get_client();
+        if (partner) {
+            partner.cnpj_cpf = false;
+            partner.vat = false;
+        }
+    }
+
     const _super_initialize = Order.prototype.initialize;
     Order.prototype.initialize = function(attributes, options) {
         _super_initialize.apply(this, arguments);
 
         this.extra_note = '';
         this.cnpj_cpf = '';
+    };
+
+    // Chamado ao sair da tela de recibo ("Próximo pedido"), depois que o pedido
+    // já foi enviado e o recibo já foi exibido/impresso.
+    const _super_finalize = Order.prototype.finalize;
+    Order.prototype.finalize = function() {
+        limparCpfCliente(this);
+        this.extra_note = '';
+        this.cnpj_cpf = '';
+        _super_finalize.apply(this, arguments);
     };
 
     // Blindagem: se o core do POS tiver um clone() de Order (usado em backorder,
@@ -138,10 +157,6 @@ odoo.define('pdv_cpf_nfce.pos_extra_note_button', function(require) {
         json.extra_note = this.extra_note || '';
         json.cnpj_cpf = this.cnpj_cpf || '';
 
-        // Diagnóstico: toda vez que um CPF/CNPJ for de fato exportado pro backend,
-        // fica registrado no console com o uid do pedido. Se aparecer um uid que
-        // você sabe que não teve "Dados adicionais" preenchido, é a pista de onde
-        // o valor veio (clone, restauração de rascunho, etc.).
         if (json.cnpj_cpf) {
             console.log(
                 '[pdv_cpf_nfce] Exportando pedido uid=' + this.uid +

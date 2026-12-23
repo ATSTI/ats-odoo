@@ -1,0 +1,19 @@
+.o_switch_company_menu {
+    > .dropdown-menu {
+        max-height: 70vh;
+        overflow-y: auto;
+        padding-top: 0;
+    }
+
+    .o_switch_company_search {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background-color: #fff;
+    }
+
+    // Sobrescreve o display: flex !important do .d-flex no Bootstrap 4
+    .o_switch_company_item_hidden {
+        display: none !important;
+    }
+}

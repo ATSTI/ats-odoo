@@ -23,7 +23,7 @@ Module to manage discount on total amount in Sale.
         'l10n_br_sale',
     ],
     'data': [
-        'views/sale_view.xml',
+        #'views/sale_view.xml',
         'views/sale_order_report.xml',
         'views/res_config_view.xml',
     ],

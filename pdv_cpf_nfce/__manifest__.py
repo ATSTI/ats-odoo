@@ -27,7 +27,7 @@
     """,
     "category": "Point of Sale",
     "license": "AGPL-3",
-    "depends": ["point_of_sale",'account','sale','product'],
+    "depends": ["l10n_br_nfe","l10n_br_pos_nfce","point_of_sale",'account','sale','product'],
     'contributors': [
         'Otávio Andretta<otavio12257@gmail.com>',
     ],

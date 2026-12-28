@@ -274,7 +274,8 @@ class ContractContract(models.Model):
             for ctr in contracts_to_invoice[:10]:
                 if ctr.fiscal_operation_id:
                     for line in ctr.contract_line_ids:
-                        if not line.fiscal_operation_line_id:
+                        if not (line.fiscal_operation_line_id or line.fiscal_operation_id):
+                            line.fiscal_operation_id = ctr.fiscal_operation_id
                             msg = f"Contrato {ctr.code}:{ctr.name} com linha {line.name} sem Operação Fiscal."
                             canal = self.env['discuss.channel'].search([('name', '=', 'geral')], limit=1)
                             canal.message_post(

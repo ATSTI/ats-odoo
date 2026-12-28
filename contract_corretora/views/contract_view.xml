@@ -47,9 +47,7 @@
                 </group>
             </group>
         </xpath>
-        <field name="date_start" position="before">
-            <field name="dia_vencimento" string="Vencimento(dia)" />
-        </field>
+
         <!-- <field name="contract_line_ids" position="replace">
             <field name="contract_line_ids" nolabel="1">
                 <tree string="Account Analytic Lines" editable="bottom">

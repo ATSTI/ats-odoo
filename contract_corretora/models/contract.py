@@ -295,7 +295,6 @@ class AccountAnalyticAccount(models.Model):
             except:
                 lista = ''
 
-    @api.multi
     @api.depends('contract_line_ids')
     def _compute_vencimentos(self):
         for rec in self:

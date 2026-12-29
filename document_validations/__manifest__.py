@@ -20,6 +20,8 @@ Mudanças nas Visualizações relacionadas ao Documento Fiscal e a Fatura & Vali
     - Melhora a segurança de edição do documento fiscal.
     - Simplificação da Visualização da Linha da Fatura
     - Informativo de homologação na Fatura e no Documento (view)
+    - Ao alterar a operação fiscal na fatura, todas as linhas são atualizadas automaticamente;
+    - Ao selecionar o cliente, a operação fiscal é definida de acordo com a posição fiscal configurada.
     """,
     'author': 'ATSTi Soluções',
     'maintainer': 'Carlos Silveira, Mauricio-ATS, ATSTi',

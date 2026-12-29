@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="account_invoice_msg_form" model="ir.ui.view">
+        <field name="name">l10n_br_account.invoice.msg.form</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="l10n_br_account.invoice_form"/>
+        <field name="priority">250</field>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div
+                    class="alert alert-danger"
+                    role="alert"
+                    attrs="{'invisible': [('xml_error_message', '=', False)]}"
+                >
+                    <strong>XML validation errors:</strong>
+                    <field name="xml_error_message" readonly="1"/>
+                </div>
+                <div
+                    class="alert alert-success"
+                    role="alert"
+                    attrs="{'invisible': [('state_edoc', '!=', 'autorizada')]}"
+                >
+                    Fiscal Document: <field name="document_type_id" readonly="1"/> is <strong>Authorized</strong>
+                </div>
+            </xpath>
+
+            <xpath expr="//button[@name='open_fiscal_document']" position="replace">
+                <button
+                    name="open_fiscal_document"
+                    type="object"
+                    class="oe_stat_button"
+                    attrs="{'invisible': [('document_type_id', '=', False)]}"
+                    icon="fa-pencil-square-o"
+                    style="background-color:#dee2e6;"
+                >
+                    <span>Nota Fiscal - NFe</span>
+                </button>
+            </xpath>
+
+            <xpath expr="//header" position="inside">
+                <button
+                    name="action_document_send"
+                    type="object"
+                    string="Emitir NFe"
+                    groups="l10n_br_fiscal.group_user"
+                    class="btn-primary"
+                    attrs="{'invisible': [('state_edoc', 'not in', ('a_enviar', 'rejeitada'))]}"
+                />
+                <button
+                    name="view_pdf"
+                    type="object"
+                    string="Visualizar PDF"
+                    groups="l10n_br_fiscal.group_user"
+                    class="btn-primary"
+                    attrs="{'invisible': [('state_edoc', '=', 'em_digitacao')]}"
+                />
+                <field
+                    name="state_edoc"
+                    widget="statusbar"
+                    invisible="1"
+                    statusbar_visible="em_digitacao,autorizada"
+                />
+            </xpath>
+
+            <xpath expr="//field[@name='document_key']" position="after">
+                <field name="edoc_purpose"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="invoice_simple_line_form" model="ir.ui.view">
+        <field name="name">l10n_br_account.invoice.simple_line.form</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="priority">259</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='invoice_line_ids']/tree" position="attributes">
+                <attribute name="editable"/>
+            </xpath>
+
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet/group/field[@name='fiscal_operation_id']" position="replace"/>
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet/group/field[@name='fiscal_operation_line_id']" position="replace"/>
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet/group/field[@name='cfop_id']" position="replace"/>
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet/group/field[@name='ncm_id']" position="replace"/>
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet/group/field[@name='fiscal_genre_id']" position="replace"/>
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet/group/field[@name='nbm_id']" position="replace"/>
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet/group/field[@name='cest_id']" position="replace"/>
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet/group/field[@name='city_taxation_code_id']" position="replace"/>
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet/group/field[@name='service_type_id']" position="replace"/>
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet/group/field[@name='cnae_id']" position="replace"/>
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet/group/field[@name='nbs_id']" position="replace"/>
+
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet/group/field[@name='national_taxation_code_id']" position="replace"/>
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet/group/field[@name='operation_indicator_id']" position="replace"/>
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet/group/field[@name='account_id']" position="replace"/>
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet/group/field[@name='analytic_distribution']" position="replace"/>
+
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet/group" position="replace">
+                <field name="document_type_id" invisible="1"/>
+                <field name="display_type" invisible="1"/>
+                <field name="product_uom_category_id" invisible="1"/>
+                <field name="ind_final" invisible="1"/>
+                <group>
+                    <group style="width: 100%">
+                        <label for="product_id" string="Produto"/>
+                        <div>
+                            <field name="product_id"/>
+                        </div>
+                        <label for="quantity" string="Quantidade"/>
+                        <div>
+                            <field name="quantity"/>
+                        </div>
+                        <label for="product_uom_id" string="Unidade de Medida"/>
+                        <div>
+                            <field name="product_uom_id"/>
+                        </div>
+                        <label for="price_unit" string="Preço Unitário"/>
+                        <div>
+                            <field name="price_unit"/>
+                        </div>
+                    </group>
+                </group>
+                <notebook colspan="4">
+
+                    <page string="Geral" name="geral_info">
+                        <group style="width: 100%">
+                            <label for="fiscal_operation_id" string="Operação"/>
+                            <div>
+                                <field name="fiscal_operation_id"/>
+                            </div>
+
+                            <label for="fiscal_operation_line_id" string="Linha da Operação"/>
+                            <div>
+                                <field name="fiscal_operation_line_id"/>
+                            </div>
+
+                            <label for="cfop_id" string="CFOP"/>
+                            <div>
+                                <field name="cfop_id"/>
+                            </div>
+
+                            <label for="ncm_id" string="NCM"/>
+                            <div>
+                                <field name="ncm_id"/>
+                            </div>
+
+                            <label for="icms_cst_id" string="CST"/>
+                            <div>
+                                <field name="tax_framework" invisible="1"/>
+                                <field name="icms_tax_id" invisible="1"/>
+                                <field
+                                    name="icms_cst_id"
+                                    force_save="1"
+                                    attrs="{'readonly': [('icms_tax_id', '!=', False)]}"
+                                    options="{'no_create': True, 'no_create_edit': True}"
+                                />
+                            </div>
+
+                            <label for="tax_classification_id" string="Classificação Tributária"/>
+                            <div>
+                                <field name="tax_classification_id"/>
+                            </div>
+                        </group>
+                    </page>
+
+                    <page string="Inf Fiscal" name="fiscal_info">
+                        <group>
+                            <group style="width: 100%">
+                                <label for="fiscal_operation_type" string="Preço Fiscal"/>
+                                <div>
+                                    <field
+                                        name="fiscal_operation_type"
+                                        invisible="1"
+                                    />
+                                </div>
+
+                                <label
+                                    for="fiscal_quantity"
+                                    string="Quantidade Fiscal"
+                                    attrs="{'invisible': [('document_type_id', '=', False)]}"
+                                />
+                                <div>
+                                    <field
+                                        name="fiscal_quantity"
+                                        attrs="{'invisible': [('document_type_id', '=', False)]}"
+                                        context="{'partner_id': parent.partner_id, 'quantity': fiscal_quantity, 'uom_qty_change': True, 'company_id': parent.company_id}"
+                                    />
+                                    <field
+                                        name="uot_id"
+                                        force_save="1"
+                                        groups="uom.group_uom"
+                                        attrs="{'required': [('display_type', 'not in', ('line_section', 'line_note')), ('document_type_id', '!=', False)], 'invisible': [('document_type_id', '=', False)]}"
+                                    />
+                                </div>
+
+                                <label for="fiscal_price" string="Preço Fiscal"/>
+                                <div>
+                                    <field
+                                        name="fiscal_price"
+                                        attrs="{'invisible': [('document_type_id', '=', False)]}"
+                                    />
+                                </div>
+
+                                <label for="discount_value" string="Valor do desconto"/>
+                                <div>
+                                    <field name="discount_value"/>
+                                </div>
+
+                                <label for="fiscal_genre_id" string="Gênero Fiscal do Produto"/>
+                                <div>
+                                    <field name="fiscal_genre_id"/>
+                                </div>
+
+                                <label for="nbm_id" string="NBM"/>
+                                <div>
+                                    <field name="nbm_id"/>
+                                </div>
+
+                                <label for="cest_id" string="CEST"/>
+                                <div>
+                                    <field name="cest_id"/>
+                                </div>
+
+                                <label for="city_taxation_code_id" string="Código de Tributação"/>
+                                <div>
+                                    <field name="city_taxation_code_id"/>
+                                </div>
+
+                                <label for="service_type_id" string="Tipo de Serviço"/>
+                                <div>
+                                    <field name="service_type_id"/>
+                                </div>
+
+                                <label for="cnae_id" string="CNAE"/>
+                                <div>
+                                    <field name="cnae_id"/>
+                                </div>
+
+                                <label for="nbs_id" string="NBS"/>
+                                <div>
+                                    <field name="nbs_id"/>
+                                </div>
+                            </group>
+                        </group>
+                    </page>
+
+                </notebook>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Ribbon de homologação na fatura -->
+    <record id="account_move_form_ribbon_homologacao" model="ir.ui.view">
+        <field name="name">account.move.form.ribbon.homologacao</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <xpath expr="/form/sheet/div[@name='button_box']" position="after">
+                <field name="company_nfe_environment" invisible="1"/>
+                <widget
+                    name="web_ribbon"
+                    title="Homologação"
+                    bg_color="bg-warning"
+                    attrs="{'invisible': [('company_nfe_environment', '!=', '2')]}"
+                />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="account_invoice_adic_form" model="ir.ui.view">
+        <field name="name">l10n_br_account.invoice.adic.form</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="l10n_br_account.invoice_form"/>
+        <field name="priority">399</field>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@id='header_right_group']" position="inside">
+                <field name="document_date" string="Data de emissão"/>
+                <field name="date_in_out" string="Data de entrada/saída"/>
+            </xpath>
+            <xpath expr="//field[@name='partner_bank_id']" position="after">
+                <field name="edoc_purpose"/>
+            </xpath>
+            <xpath expr="//page[@name='other_info']" position="after">
+                <page name="document_related" string="Documentos relacionados">
+                    <field name="document_related_ids"/>
+                </page>
+                <page name="adic_ids" string="Dados adicionais">
+                    <group string="Dados adicionais">
+                        <group>
+                            <field name="comment_ids" widget="many2many_tags"/>
+                            <field name="fiscal_additional_data" readonly="1"/>
+                            <field name="manual_customer_additional_data"/>
+                            <field name="customer_additional_data" readonly="1"/>
+                            <field name="send_file_id" invisible="1"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="fiscal_patch_document_form_inherit" model="ir.ui.view">
+        <field name="name">fiscal_patch.document.form.inherit</field>
+        <field name="model">l10n_br_fiscal.document</field>
+        <field name="priority">999</field>
+        <field name="inherit_id" ref="l10n_br_fiscal.document_form"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//button[@name='action_document_back2draft']" position="replace">
+                <button
+                    name="action_document_back2draft"
+                    type="object"
+                    string="Voltar p/ Em Digitação"
+                    groups="l10n_br_fiscal.group_user"
+                    class="btn-secondary"
+                    invisible="1"
+                />
+                <button
+                    name="action_back_account"
+                    type="object"
+                    string="Voltar p/ Fatura"
+                    groups="l10n_br_fiscal.group_user"
+                    class="btn-secondary"
+                />
+            </xpath>
+
+            <xpath expr="//field[@name='fiscal_operation_id']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='edoc_purpose']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='ind_final']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='ind_pres']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='issuer']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='document_type_id']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='document_key']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='document_serie_id']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='document_number']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='state_fiscal']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='document_date']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='date_in_out']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='user_id']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='company_id']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='partner_id']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='partner_shipping_id']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='fiscal_line_ids']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='document_related_ids']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='force_compute_delivery_costs_by_total']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state_edoc', '!=', 'em_digitacao')]}</attribute>
+            </xpath>
+
+        </field>
+    </record>
+
+    <!-- Ribbon de homologação no documento fiscal -->
+    <record id="fiscal_document_form_ribbon_homologacao" model="ir.ui.view">
+        <field name="name">l10n_br_fiscal.document.form.ribbon.homologacao</field>
+        <field name="model">l10n_br_fiscal.document</field>
+        <field name="inherit_id" ref="l10n_br_fiscal.document_form"/>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <xpath expr="/form/sheet/div[@name='button_box']" position="after">
+                <field name="nfe_environment" invisible="1"/>
+                <widget
+                    name="web_ribbon"
+                    title="Homologação"
+                    bg_color="bg-warning"
+                    attrs="{'invisible': [('nfe_environment', '!=', '2')]}"
+                />
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
